@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Sorteio da Barbearia</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f2f2;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+    }
+
+    h1 {
+      margin-top: 20px;
+    }
+
+    .barbeiros-container {
+      display: flex;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      margin: 30px auto;
+      width: 95%;
+      max-width: 1200px;
+    }
+
+    .barbeiro {
+      background-color: #fff;
+      padding: 15px;
+      border-radius: 8px;
+      width: 30%;
+      min-width: 300px;
+      margin-bottom: 20px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .barbeiro input {
+      margin-top: 10px;
+      padding: 5px;
+      width: 80%;
+    }
+
+    .barbeiro button {
+      margin-top: 5px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+
+    .clientes-lista {
+      list-style: none;
+      padding: 0;
+      margin-top: 10px;
+    }
+
+    .clientes-lista li {
+      background-color: #e0e0e0;
+      margin-bottom: 6px;
+      padding: 6px;
+      border-radius: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .clientes-lista .acoes button {
+      margin-left: 5px;
+      margin-top: 4px;
+    }
+
+    .ranking {
+      margin: 40px auto;
+      background-color: #fff;
+      width: 90%;
+      max-width: 600px;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .ranking ol {
+      padding-left: 0;
+      list-style: decimal inside;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <h1>Sorteio da Barbearia</h1>
+
+  <div class="barbeiros-container">
+    <div class="barbeiro" data-id="will">
+      <h2>Will</h2>
+      <ul class="clientes-lista"></ul>
+      <input type="text" placeholder="Nome do cliente">
+      <button class="btn-add">Adicionar</button>
+    </div>
+
+    <div class="barbeiro" data-id="anderson">
+      <h2>Anderson</h2>
+      <ul class="clientes-lista"></ul>
+      <input type="text" placeholder="Nome do cliente">
+      <button class="btn-add">Adicionar</button>
+    </div>
+
+    <div class="barbeiro" data-id="fernando">
+      <h2>Fernando</h2>
+      <ul class="clientes-lista"></ul>
+      <input type="text" placeholder="Nome do cliente">
+      <button class="btn-add">Adicionar</button>
+    </div>
+  </div>
+
+  <div class="ranking">
+    <h2>Ranking Geral</h2>
+    <ol id="ranking-lista"></ol>
+  </div>
+
+  <script>
+    let clientes = [];
+
+    function salvarLocalStorage() {
+      localStorage.setItem('clientesBarbearia', JSON.stringify(clientes));
+    }
+
+    function carregarLocalStorage() {
+      const dados = localStorage.getItem('clientesBarbearia');
+      if (dados) {
+        try {
+          clientes = JSON.parse(dados);
+        } catch (e) {
+          console.error("Erro ao carregar dados do localStorage", e);
+          clientes = [];
+        }
+      }
+    }
+
+    function adicionarCliente(barbeiroId, nome) {
+      if (nome === '') {
+        alert("Digite o nome do cliente.");
+        return;
+      }
+
+      const cliente = {
+        id: Date.now(),
+        nome,
+        pontos: 0,
+        barbeiro: barbeiroId
+      };
+
+      clientes.push(cliente);
+      salvarLocalStorage();
+      renderizarClientes();
+      renderizarRanking();
+    }
+
+    function alterarPontos(id, valor) {
+      const cliente = clientes.find(c => c.id === id);
+      if (cliente) {
+        cliente.pontos += valor;
+        salvarLocalStorage();
+        renderizarClientes();
+        renderizarRanking();
+      }
+    }
+
+    function editarCliente(id) {
+      const cliente = clientes.find(c => c.id === id);
+      if (cliente) {
+        const novoNome = prompt("Editar nome:", cliente.nome);
+        if (novoNome && novoNome.trim() !== '') {
+          cliente.nome = novoNome.trim();
+          salvarLocalStorage();
+          renderizarClientes();
+          renderizarRanking();
+        }
+      }
+    }
+
+    function removerCliente(id) {
+      clientes = clientes.filter(c => c.id !== id);
+      salvarLocalStorage();
+      renderizarClientes();
+      renderizarRanking();
+    }
+
+    function renderizarClientes() {
+      document.querySelectorAll('.barbeiro').forEach(div => {
+        const barbeiroId = div.dataset.id;
+        const ul = div.querySelector('.clientes-lista');
+        ul.innerHTML = '';
+
+        const clientesDoBarbeiro = clientes.filter(c => c.barbeiro === barbeiroId);
+
+        clientesDoBarbeiro.forEach(cliente => {
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <span>${cliente.nome} - ${cliente.pontos} pts</span>
+            <div class="acoes">
+              <button onclick="alterarPontos(${cliente.id}, 10)">+10</button>
+              <button onclick="alterarPontos(${cliente.id}, 20)">+20</button>
+              <button onclick="editarCliente(${cliente.id})">Editar</button>
+              <button onclick="removerCliente(${cliente.id})">Remover</button>
+            </div>
+          `;
+          ul.appendChild(li);
+        });
+      });
+    }
+
+    function renderizarRanking() {
+      const ranking = [...clientes].sort((a, b) => b.pontos - a.pontos);
+      const rankingLista = document.getElementById('ranking-lista');
+      rankingLista.innerHTML = '';
+
+      ranking.forEach(cliente => {
+        const li = document.createElement('li');
+        li.textContent = `${cliente.nome} - ${cliente.pontos} pts (${capitalize(cliente.barbeiro)})`;
+        rankingLista.appendChild(li);
+      });
+    }
+
+    function capitalize(str) {
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    function iniciarEventos() {
+      document.querySelectorAll('.btn-add').forEach(button => {
+        button.addEventListener('click', () => {
+          const container = button.closest('.barbeiro');
+          const input = container.querySelector('input');
+          const nome = input.value.trim();
+          const barbeiroId = container.dataset.id;
+
+          if (nome) {
+            adicionarCliente(barbeiroId, nome);
+            input.value = '';
+          }
+        });
+      });
+    }
+
+    // Inicialização
+    carregarLocalStorage();
+    renderizarClientes();
+    renderizarRanking();
+    iniciarEventos();
+  </script>
+</body>
+</html>
